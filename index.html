@@ -14,6 +14,7 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
 #popup{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:24px;z-index:20}
 #popup div{background:#fff;color:#000;border-radius:12px;padding:20px;width:100%;max-width:320px;text-align:center}
 #popup button{background:#06c755;border:0;border-radius:6px}
+#who{white-space:pre-line;background:#f2f2f2;color:#000;border-radius:8px;padding:10px}
 </style>
 </head>
 <body>
@@ -237,7 +238,7 @@ async function run(data) {
 function show(out) {
   me = out;
   const chosen = $('type').value;
-  $('who').textContent = me.name;
+  $('who').textContent = me.info;
   $('type').replaceChildren(...me.balances.map(b => new Option(b.type + ' (เหลือ ' + fmt(Math.max(0, b.left)) + ')', b.type)));
   if (chosen) $('type').value = chosen;
   else $('brk').value = me.brk;
@@ -363,9 +364,11 @@ function showTeam() {
   $('team').replaceChildren(...me.team.map(h => {
     const d = document.createElement('div');
     const p = document.createElement('p');
-    p.textContent = h.name + ' | ' + h.type + ' ' + fmt(h.hours) + ' | ' + h.from +
+    p.textContent = h.info + '\n' + h.type + ' ' + fmt(h.hours) + ' | ' + h.from +
       (h.s1 ? ' ' + h.s1 + '–' + h.s2 : ' ถึง ' + h.to) + ' | ' + h.reason + (h.over ? ' | ลาเกินสิทธิ์' : '') +
       (mgr ? '' : ' | ' + ({ A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ', C: 'ยกเลิกแล้ว' })[h.status]);
+    p.style.whiteSpace = 'pre-line';
+    d.style.borderTop = '2px solid #ccc';
     d.append(p);
     if (h.photo) {
       const view = photoButton(h.id);
