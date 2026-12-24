@@ -7,7 +7,7 @@
 <style>
 body{font-family:sans-serif;padding:16px;line-height:1.6;max-width:520px;margin:auto}
 input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16px;padding:8px;margin:4px 0 10px}
-[hidden]{display:none}#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}#cal span{padding:6px 0}.off{background:#fdd;color:#900}.lv{background:#cde8ff;color:#036}.pd{background:#ffeeba;color:#640}.red{color:#b00}details{border-top:1px solid #ccc;padding:8px 0}
+[hidden]{display:none!important}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.cal span{padding:8px 0;cursor:pointer}.sel{outline:2px solid #000}.nav{display:flex;gap:8px;align-items:center;text-align:center}.nav b{flex:1}.nav button{width:auto}.off{background:#fdd;color:#900}.hol{background:#c9efd0;color:#065f1e}.lv{background:#cde8ff;color:#036}.pd{background:#ffeeba;color:#640}.red{color:#b00}details{border-top:1px solid #ccc;padding:8px 0}
 </style>
 </head>
 <body>
@@ -23,8 +23,9 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
   <div id="teamBox" hidden><h3 id="teamTitle"></h3><div id="team"></div></div>
   ประเภทการลา<select id="type"></select>
   รูปแบบ<select id="unit"><option value="d">เต็มวัน</option><option value="h">เป็นชั่วโมง</option></select>
-  วันที่เริ่ม<input type="date" id="from">
-  <div id="dayBox">ถึงวันที่<input type="date" id="to"></div>
+  วันที่เริ่ม<input id="from" readonly placeholder="แตะเพื่อเลือกวัน">
+  <div id="fromPick" hidden></div>
+  <div id="dayBox">ถึงวันที่<input id="to" readonly placeholder="แตะเพื่อเลือกวัน"><div id="toPick" hidden></div></div>
   <div id="hourBox" hidden>
     ตั้งแต่เวลา<select id="s1"></select>
     ถึงเวลา<select id="s2"></select>
@@ -36,8 +37,8 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
   <button id="send">ส่งคำขอลา</button>
   <h3>ปฏิทินการทำงาน</h3>
   <input type="month" id="month">
-  <div id="cal"></div>
-  <p>แดง = วันหยุด, ฟ้า = ลาที่อนุมัติ, เหลือง = รออนุมัติ</p>
+  <div id="cal" class="cal"></div>
+  <p>แดง = วันอาทิตย์, เขียว = วันหยุดบริษัท, ฟ้า = ลาที่อนุมัติ, เหลือง = รออนุมัติ</p>
   <div id="holList"></div>
   <h3>ประวัติการลา</h3>
   <div id="history"></div>
@@ -63,7 +64,7 @@ function total() {
   const from = $('from').value, to = hourly ? from : $('to').value;
   let days = 0;
   if (from && to) for (let d = new Date(from); d <= new Date(to) && days < 366; d.setUTCDate(d.getUTCDate() + 1))
-    if (d.getUTCDay() % 6 && !me.holidays.some(x => x[0] === d.toISOString().slice(0, 10))) days++;
+    if (d.getUTCDay() !== 0 && !me.holidays.some(x => x[0] === d.toISOString().slice(0, 10))) days++;
   let hours = days * 8;
   if (hourly && days) {
     const min = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
@@ -120,11 +121,10 @@ function show(out) {
   total();
 }
 
-function calendar() {
-  const now = new Date();
-  if (!$('month').value) $('month').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-  const ym = $('month').value;
-  const [y, m] = ym.split('-').map(Number);
+const pad = n => String(n).padStart(2, '0');
+
+// ช่องวันทั้งเดือนพร้อมสี ใช้ทั้งปฏิทินการทำงานและปฏิทินเลือกวัน
+function monthCells(y, m, pick, selected) {
   const cell = (text, cls) => {
     const c = document.createElement('span');
     c.textContent = text;
@@ -134,13 +134,47 @@ function calendar() {
   const cells = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(t => cell(t));
   for (let i = 0; i < new Date(y, m - 1, 1).getDay(); i++) cells.push(cell(''));
   for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
-    const date = ym + '-' + String(d).padStart(2, '0');
-    const weekend = new Date(y, m - 1, d).getDay() % 6 === 0;
-    const off = weekend || me.holidays.some(h => h[0] === date);
-    const leave = off ? null : me.history.find(h => h.status !== 'R' && h.from <= date && date <= h.to);
-    cells.push(cell(d, off ? 'off' : leave ? (leave.status === 'A' ? 'lv' : 'pd') : ''));
+    const date = y + '-' + pad(m) + '-' + pad(d);
+    const sunday = new Date(y, m - 1, d).getDay() === 0;
+    const holiday = me.holidays.some(h => h[0] === date);
+    const leave = sunday || holiday ? null : me.history.find(h => h.status !== 'R' && h.from <= date && date <= h.to);
+    const c = cell(d, holiday ? 'hol' : sunday ? 'off' : leave ? (leave.status === 'A' ? 'lv' : 'pd') : '');
+    if (date === selected) c.classList.add('sel');
+    if (pick) c.onclick = () => pick(date);
+    cells.push(c);
   }
-  $('cal').replaceChildren(...cells);
+  return cells;
+}
+
+function openPicker(id, y, m) {
+  const box = $(id + 'Pick');
+  const first = new Date(y, m - 1, 1);
+  y = first.getFullYear();
+  m = first.getMonth() + 1;
+  const button = (text, step) => {
+    const b = document.createElement('button');
+    b.textContent = text;
+    b.onclick = () => openPicker(id, y, m + step);
+    return b;
+  };
+  const nav = document.createElement('div');
+  nav.className = 'nav';
+  const title = document.createElement('b');
+  title.textContent = first.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+  nav.append(button('‹', -1), title, button('›', 1));
+  const grid = document.createElement('div');
+  grid.className = 'cal';
+  grid.append(...monthCells(y, m, date => { $(id).value = date; box.hidden = true; total(); }, $(id).value));
+  box.replaceChildren(nav, grid);
+  box.hidden = false;
+}
+
+function calendar() {
+  const now = new Date();
+  if (!$('month').value) $('month').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const ym = $('month').value;
+  const [y, m] = ym.split('-').map(Number);
+  $('cal').replaceChildren(...monthCells(y, m));
   $('holList').replaceChildren(...me.holidays.filter(h => h[0].startsWith(ym)).map(h => {
     const p = document.createElement('p');
     p.textContent = h[0] + ' ' + h[1];
@@ -177,6 +211,12 @@ function showTeam() {
 
 $('app').addEventListener('input', () => total());
 $('month').onchange = () => calendar();
+['from', 'to'].forEach(id => $(id).onclick = () => {
+  if (!$(id + 'Pick').hidden) { $(id + 'Pick').hidden = true; return; }
+  const base = $(id).value || $('from').value;
+  const d = base ? new Date(base) : new Date();
+  openPicker(id, d.getFullYear(), d.getMonth() + 1);
+});
 $('linkBtn').onclick = () => run({ action: 'link', empCode: $('empCode').value.trim(), linkCode: $('linkCode').value.trim() });
 $('send').onclick = () => run({ action: 'submit', type: $('type').value, hourly: $('unit').value === 'h',
   from: $('from').value, to: $('to').value, s1: $('s1').value, s2: $('s2').value,
