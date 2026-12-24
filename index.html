@@ -20,6 +20,7 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
 </div>
 <div id="app" hidden>
   <p id="who"></p>
+  <div id="teamBox" hidden><h3 id="teamTitle"></h3><div id="team"></div></div>
   ประเภทการลา<select id="type"></select>
   รูปแบบ<select id="unit"><option value="d">เต็มวัน</option><option value="h">เป็นชั่วโมง</option></select>
   วันที่เริ่ม<input type="date" id="from">
@@ -85,7 +86,7 @@ async function run(data) {
   try {
     const out = await call(data);
     $('link').hidden = !out.needLink; $('app').hidden = !!out.needLink;
-    $('msg').textContent = data.action === 'submit' ? 'ส่งคำขอแล้ว รอหัวหน้าอนุมัติ' : '';
+    $('msg').textContent = data.action === 'submit' ? 'ส่งคำขอแล้ว รอหัวหน้าอนุมัติ' : data.action === 'decide' ? 'บันทึกผลแล้ว' : '';
     if (!out.needLink) show(out);
   } catch (e) { $('msg').textContent = e.message; }
   $('send').disabled = false;
@@ -109,7 +110,35 @@ function show(out) {
     d.append(s, p);
     return d;
   }));
+  showTeam();
   total();
+}
+
+function showTeam() {
+  const mgr = me.role === 'MGR';
+  $('teamBox').hidden = !mgr && me.role !== 'HR';
+  $('teamTitle').textContent = mgr ? 'คำขอรออนุมัติ' : 'ผลการอนุมัติ (HR)';
+  $('team').replaceChildren(...me.team.map(h => {
+    const d = document.createElement('div');
+    const p = document.createElement('p');
+    p.textContent = h.name + ' | ' + h.type + ' ' + fmt(h.hours) + ' | ' + h.from +
+      (h.s1 ? ' ' + h.s1 + '–' + h.s2 : ' ถึง ' + h.to) + ' | ' + h.reason + (h.over ? ' | ลาเกินสิทธิ์' : '') +
+      (mgr ? '' : ' | ' + (h.status === 'A' ? 'อนุมัติแล้ว' : 'ไม่อนุมัติ'));
+    d.append(p);
+    if (mgr) {
+      const note = document.createElement('input');
+      note.placeholder = 'หมายเหตุ (ถ้ามี)';
+      d.append(note);
+      [['อนุมัติ', 'A'], ['ไม่อนุมัติ', 'R']].forEach(([label, status]) => {
+        const b = document.createElement('button');
+        b.textContent = label;
+        b.onclick = () => { b.disabled = true; run({ action: 'decide', id: h.id, status: status, note: note.value }); };
+        d.append(b);
+      });
+    }
+    return d;
+  }));
+  if (!me.team.length) $('team').textContent = 'ไม่มีรายการ';
 }
 
 $('app').addEventListener('input', () => total());
