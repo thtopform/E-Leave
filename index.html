@@ -182,7 +182,7 @@ async function run(data) {
     const out = await call(data);
     $('link').hidden = !out.needLink; $('app').hidden = !!out.needLink;
     if (!out.needLink) show(out);
-    $('msg').textContent = data.action === 'submit' ? 'ส่งคำขอแล้ว รอหัวหน้าอนุมัติ' : data.action === 'decide' ? 'บันทึกผลแล้ว' : '';
+    $('msg').textContent = data.action === 'submit' ? 'ส่งคำขอแล้ว รอหัวหน้าอนุมัติ' : data.action === 'decide' ? 'บันทึกผลแล้ว' : data.action === 'cancel' ? 'ยกเลิกการลาแล้ว' : '';
     if (data.action === 'submit') clearPhoto();
   } catch (e) { $('msg').textContent = e.message; }
   $('send').disabled = false;
@@ -195,7 +195,7 @@ function show(out) {
   $('type').replaceChildren(...me.balances.map(b => new Option(b.type + ' (เหลือ ' + fmt(Math.max(0, b.left)) + ')', b.type)));
   if (chosen) $('type').value = chosen;
   else $('brk').value = me.brk;
-  const status = { P: 'รออนุมัติ', A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ' };
+  const status = { P: 'รออนุมัติ', A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ', C: 'ยกเลิกแล้ว' };
   $('history').replaceChildren(...me.history.slice().reverse().map(h => {
     const d = document.createElement('details');
     const s = document.createElement('summary');
@@ -204,6 +204,16 @@ function show(out) {
     p.textContent = (h.s1 ? 'เวลา ' + h.s1 + '–' + h.s2 : 'ถึงวันที่ ' + h.to) + ' | เหตุผล: ' + h.reason +
       (h.over ? ' | ลาเกินสิทธิ์' : '') + (h.note ? ' | หมายเหตุ: ' + h.note : '');
     d.append(s, p);
+    if (h.canCancel) {
+      const b = document.createElement('button');
+      b.textContent = 'ยกเลิกการลานี้';
+      b.onclick = () => {
+        if (!confirm('ยืนยันยกเลิกการลาวันที่ ' + h.from + ' ?')) return;
+        b.disabled = true;
+        run({ action: 'cancel', id: h.id });
+      };
+      d.append(b);
+    }
     if (h.photo) d.append(photoButton(h.id));
     return d;
   }));
@@ -228,7 +238,7 @@ function monthCells(y, m, pick, selected) {
     const date = y + '-' + pad(m) + '-' + pad(d);
     const sunday = new Date(y, m - 1, d).getDay() === 0;
     const holiday = me.holidays.some(h => h[0] === date);
-    const leave = sunday || holiday ? null : me.history.find(h => h.status !== 'R' && h.from <= date && date <= h.to);
+    const leave = sunday || holiday ? null : me.history.find(h => h.status !== 'R' && h.status !== 'C' && h.from <= date && date <= h.to);
     const c = cell(d, holiday ? 'hol' : sunday ? 'off' : leave ? (leave.status === 'A' ? 'lv' : 'pd') : '');
     if (date === selected) c.classList.add('sel');
     if (pick) c.onclick = () => pick(date);
@@ -296,7 +306,7 @@ function showTeam() {
     const p = document.createElement('p');
     p.textContent = h.name + ' | ' + h.type + ' ' + fmt(h.hours) + ' | ' + h.from +
       (h.s1 ? ' ' + h.s1 + '–' + h.s2 : ' ถึง ' + h.to) + ' | ' + h.reason + (h.over ? ' | ลาเกินสิทธิ์' : '') +
-      (mgr ? '' : ' | ' + (h.status === 'A' ? 'อนุมัติแล้ว' : 'ไม่อนุมัติ'));
+      (mgr ? '' : ' | ' + ({ A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ', C: 'ยกเลิกแล้ว' })[h.status]);
     d.append(p);
     if (h.photo) {
       const view = photoButton(h.id);
