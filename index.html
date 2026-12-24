@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Leave ทดสอบ</title>
+<style>body{font-family:sans-serif;padding:24px;line-height:1.7}</style>
+</head>
+<body>
+<h1>ระบบลาออนไลน์</h1>
+<p id="status">กำลังเชื่อมต่อ LINE…</p>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+const LIFF_ID = 'ใส่ LIFF ID ตรงนี้';
+
+async function start() {
+  const status = document.getElementById('status');
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login(); return; }
+    const profile = await liff.getProfile();
+    status.textContent = 'เชื่อมต่อสำเร็จ สวัสดีคุณ ' + profile.displayName;
+  } catch (e) {
+    status.textContent = 'เชื่อมต่อไม่สำเร็จ: ' + e.message;
+  }
+}
+start();
+</script>
+</body>
+</html>
