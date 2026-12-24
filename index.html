@@ -7,7 +7,7 @@
 <style>
 body{font-family:sans-serif;padding:16px;line-height:1.6;max-width:520px;margin:auto}
 input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16px;padding:8px;margin:4px 0 10px}
-[hidden]{display:none}.red{color:#b00}details{border-top:1px solid #ccc;padding:8px 0}
+[hidden]{display:none}#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}#cal span{padding:6px 0}.off{background:#fdd;color:#900}.lv{background:#cde8ff;color:#036}.pd{background:#ffeeba;color:#640}.red{color:#b00}details{border-top:1px solid #ccc;padding:8px 0}
 </style>
 </head>
 <body>
@@ -34,6 +34,11 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
   <p id="warn" class="red"></p>
   เหตุผล<input id="reason" maxlength="500">
   <button id="send">ส่งคำขอลา</button>
+  <h3>ปฏิทินการทำงาน</h3>
+  <input type="month" id="month">
+  <div id="cal"></div>
+  <p>แดง = วันหยุด, ฟ้า = ลาที่อนุมัติ, เหลือง = รออนุมัติ</p>
+  <div id="holList"></div>
   <h3>ประวัติการลา</h3>
   <div id="history"></div>
 </div>
@@ -58,7 +63,7 @@ function total() {
   const from = $('from').value, to = hourly ? from : $('to').value;
   let days = 0;
   if (from && to) for (let d = new Date(from); d <= new Date(to) && days < 366; d.setUTCDate(d.getUTCDate() + 1))
-    if (d.getUTCDay() % 6) days++;
+    if (d.getUTCDay() % 6 && !me.holidays.some(x => x[0] === d.toISOString().slice(0, 10))) days++;
   let hours = days * 8;
   if (hourly && days) {
     const min = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
@@ -111,7 +116,36 @@ function show(out) {
     return d;
   }));
   showTeam();
+  calendar();
   total();
+}
+
+function calendar() {
+  const now = new Date();
+  if (!$('month').value) $('month').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const ym = $('month').value;
+  const [y, m] = ym.split('-').map(Number);
+  const cell = (text, cls) => {
+    const c = document.createElement('span');
+    c.textContent = text;
+    c.className = cls || '';
+    return c;
+  };
+  const cells = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(t => cell(t));
+  for (let i = 0; i < new Date(y, m - 1, 1).getDay(); i++) cells.push(cell(''));
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+    const date = ym + '-' + String(d).padStart(2, '0');
+    const weekend = new Date(y, m - 1, d).getDay() % 6 === 0;
+    const off = weekend || me.holidays.some(h => h[0] === date);
+    const leave = off ? null : me.history.find(h => h.status !== 'R' && h.from <= date && date <= h.to);
+    cells.push(cell(d, off ? 'off' : leave ? (leave.status === 'A' ? 'lv' : 'pd') : ''));
+  }
+  $('cal').replaceChildren(...cells);
+  $('holList').replaceChildren(...me.holidays.filter(h => h[0].startsWith(ym)).map(h => {
+    const p = document.createElement('p');
+    p.textContent = h[0] + ' ' + h[1];
+    return p;
+  }));
 }
 
 function showTeam() {
@@ -142,6 +176,7 @@ function showTeam() {
 }
 
 $('app').addEventListener('input', () => total());
+$('month').onchange = () => calendar();
 $('linkBtn').onclick = () => run({ action: 'link', empCode: $('empCode').value.trim(), linkCode: $('linkCode').value.trim() });
 $('send').onclick = () => run({ action: 'submit', type: $('type').value, hourly: $('unit').value === 'h',
   from: $('from').value, to: $('to').value, s1: $('s1').value, s2: $('s2').value,
