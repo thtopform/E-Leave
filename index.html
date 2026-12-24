@@ -20,6 +20,7 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
 </div>
 <div id="app" hidden>
   <p id="who"></p>
+  <div id="tabs" class="nav" hidden><button id="tabApprove">อนุมัติ</button><button id="tabMine">การลาของฉัน</button></div>
   <div id="teamBox" hidden><h3 id="teamTitle"></h3><div id="team"></div></div>
   <div id="mine">
   ประเภทการลา<select id="type"></select>
@@ -169,8 +170,8 @@ async function run(data) {
   try {
     const out = await call(data);
     $('link').hidden = !out.needLink; $('app').hidden = !!out.needLink;
-    $('msg').textContent = data.action === 'submit' ? 'ส่งคำขอแล้ว รอหัวหน้าอนุมัติ' : data.action === 'decide' ? 'บันทึกผลแล้ว' : '';
     if (!out.needLink) show(out);
+    $('msg').textContent = data.action === 'submit' ? 'ส่งคำขอแล้ว รอหัวหน้าอนุมัติ' : data.action === 'decide' ? 'บันทึกผลแล้ว' : '';
     if (data.action === 'submit') clearPhoto();
   } catch (e) { $('msg').textContent = e.message; }
   $('send').disabled = false;
@@ -261,10 +262,23 @@ function calendar() {
   }));
 }
 
+let tab = 'approve'; // แท็บที่หัวหน้าเปิดอยู่
+
+function switchTab(name) {
+  tab = name;
+  $('teamBox').hidden = name !== 'approve';
+  $('mine').hidden = name !== 'mine';
+  $('tabApprove').style.background = name === 'approve' ? '#06c755' : '';
+  $('tabMine').style.background = name === 'mine' ? '#06c755' : '';
+  $('msg').textContent = '';
+}
+
 function showTeam() {
   const mgr = me.role === 'MGR';
   $('teamBox').hidden = !mgr && me.role !== 'HR';
-  $('mine').hidden = mgr; // หัวหน้าเห็นเฉพาะรายการขออนุมัติ
+  $('tabs').hidden = !mgr;
+  if (mgr) switchTab(tab);
+  else $('mine').hidden = false;
   $('teamTitle').textContent = mgr ? 'คำขอรออนุมัติ' : 'ผลการอนุมัติ (HR)';
   $('team').replaceChildren(...me.team.map(h => {
     const d = document.createElement('div');
@@ -298,6 +312,8 @@ function showTeam() {
 
 $('app').addEventListener('input', () => total());
 $('month').onchange = () => calendar();
+$('tabApprove').onclick = () => switchTab('approve');
+$('tabMine').onclick = () => switchTab('mine');
 ['from', 'to'].forEach(id => $(id).onclick = () => {
   if (!$(id + 'Pick').hidden) { $(id + 'Pick').hidden = true; return; }
   const base = $(id).value || $('from').value;
