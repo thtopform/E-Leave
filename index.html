@@ -8,6 +8,9 @@
 body{font-family:sans-serif;padding:16px;line-height:1.6;max-width:520px;margin:auto}
 input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16px;padding:8px;margin:4px 0 10px}
 [hidden]{display:none!important}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.cal span{padding:8px 0;cursor:pointer}.sel{outline:2px solid #000}.nav{display:flex;gap:8px;align-items:center;text-align:center}.nav b{flex:1}.nav button{width:auto}.off{background:#fdd;color:#900}.hol{background:#c9efd0;color:#065f1e}.lv{background:#cde8ff;color:#036}.pd{background:#ffeeba;color:#640}.red{color:#b00}details{border-top:1px solid #ccc;padding:8px 0}
+.thumb{width:80px;height:80px;object-fit:cover;margin:0 8px 8px 0;border:1px solid #ccc;border-radius:6px;cursor:pointer}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;z-index:10}
+#zoom img{max-width:100%;max-height:85%}
 </style>
 </head>
 <body>
@@ -51,6 +54,7 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
   <div id="history"></div>
   </div>
 </div>
+<div id="zoom" hidden><img id="zoomImg" alt="หลักฐานการลา"><p>แตะเพื่อปิด</p></div>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
 const LIFF_ID = '2013396652-fqexJRif';
@@ -110,6 +114,12 @@ async function pickPhoto(input) {
   loading = false;
 }
 
+// แสดงรูปใหญ่เต็มจอ แตะที่ใดก็ได้เพื่อปิด
+function zoom(src) {
+  $('zoomImg').src = src;
+  $('zoom').hidden = false;
+}
+
 function photoButton(id) {
   const b = document.createElement('button');
   b.textContent = 'ดูหลักฐาน';
@@ -119,8 +129,9 @@ function photoButton(id) {
       const out = await call({ action: 'photo', id: id });
       b.replaceWith(...out.photos.map(data => {
         const img = new Image();
-        img.style.maxWidth = '100%';
+        img.className = 'thumb';
         img.src = 'data:image/jpeg;base64,' + data;
+        img.onclick = () => zoom(img.src);
         return img;
       }));
     } catch (e) { $('msg').textContent = e.message; b.disabled = false; }
@@ -312,6 +323,7 @@ function showTeam() {
 
 $('app').addEventListener('input', () => total());
 $('month').onchange = () => calendar();
+$('zoom').onclick = () => { $('zoom').hidden = true; };
 $('tabApprove').onclick = () => switchTab('approve');
 $('tabMine').onclick = () => switchTab('mine');
 ['from', 'to'].forEach(id => $(id).onclick = () => {
