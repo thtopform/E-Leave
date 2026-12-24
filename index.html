@@ -364,9 +364,12 @@ function showTeam() {
   $('team').replaceChildren(...me.team.map(h => {
     const d = document.createElement('div');
     const p = document.createElement('p');
-    p.textContent = h.info + '\n' + h.type + ' ' + fmt(h.hours) + ' | ' + h.from +
-      (h.s1 ? ' ' + h.s1 + '–' + h.s2 : ' ถึง ' + h.to) + ' | ' + h.reason + (h.over ? ' | ลาเกินสิทธิ์' : '') +
-      (mgr ? '' : ' | ' + ({ A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ', C: 'ยกเลิกแล้ว' })[h.status]);
+    const amount = document.createElement(h.over ? 'b' : 'span');
+    amount.textContent = fmt(h.hours) + (h.over ? ' (ลาเกินโควต้า)' : '');
+    if (h.over) amount.className = 'red';
+    p.append(h.info + '\n' + h.type + ' ', amount, ' | ' + h.from +
+      (h.s1 ? ' ' + h.s1 + '–' + h.s2 : ' ถึง ' + h.to) + ' | ' + h.reason +
+      (mgr ? '' : ' | ' + ({ A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ', C: 'ยกเลิกแล้ว' })[h.status]));
     p.style.whiteSpace = 'pre-line';
     d.style.borderTop = '2px solid #ccc';
     d.append(p);
