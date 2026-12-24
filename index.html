@@ -55,7 +55,6 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
   <p>แดง = วันอาทิตย์, เขียว = วันหยุดบริษัท, ฟ้า = ลาที่อนุมัติ, เหลือง = รออนุมัติ</p>
   <div id="holList"></div>
   </div>
-  <button id="back" hidden>‹ กลับไปหน้าขอลา</button>
   <h3>ประวัติการลา</h3>
   <div id="history"></div>
   </div>
@@ -125,6 +124,38 @@ async function pickPhoto(input) {
 function zoom(src) {
   $('zoomImg').src = src;
   $('zoom').hidden = false;
+}
+
+function historyButton(id) {
+  const box = document.createElement('div');
+  const b = document.createElement('button');
+  const panel = document.createElement('div');
+  b.textContent = 'ดูประวัติการลา';
+  panel.hidden = true;
+  box.append(b, panel);
+  const line = text => {
+    const p = document.createElement('p');
+    p.textContent = text;
+    panel.append(p);
+  };
+  b.onclick = async () => {
+    if (!panel.hidden) { panel.hidden = true; b.textContent = 'ดูประวัติการลา'; return; }
+    b.disabled = true;
+    try {
+      const out = await call({ action: 'empHistory', id: id });
+      const status = { P: 'รออนุมัติ', A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ', C: 'ยกเลิกแล้ว' };
+      panel.replaceChildren();
+      line('สรุปปี ' + out.year + ' (ไม่รวมคำขอนี้)');
+      out.summary.forEach(x => line(x.type + ': สิทธิ์ ' + fmt(x.quota) + ', อนุมัติแล้ว ' + fmt(x.approved) + ', รออนุมัติ ' + fmt(x.pending)));
+      line(out.list.length ? 'รายการย้อนหลัง' : 'ไม่มีประวัติการลาอื่น');
+      out.list.forEach(x => line(x.from + (x.s1 ? ' ' + x.s1 + '–' + x.s2 : x.to !== x.from ? ' ถึง ' + x.to : '') +
+        ' | ' + x.type + ' ' + fmt(x.hours) + ' | ' + status[x.status] + (x.over ? ' | ลาเกินสิทธิ์' : '')));
+      panel.hidden = false;
+      b.textContent = 'ซ่อนประวัติการลา';
+    } catch (e) { popup(e.message); }
+    b.disabled = false;
+  };
+  return box;
 }
 
 function photoButton(id) {
@@ -312,7 +343,6 @@ function switchTab(name) {
 
 function historyPage(only) {
   $('formPage').hidden = only;
-  $('back').hidden = !only;
   window.scrollTo(0, 0);
 }
 
@@ -345,6 +375,7 @@ function showTeam() {
       d.append('ไม่มีรูปแนบ');
     }
     if (mgr) {
+      d.append(historyButton(h.id));
       const note = document.createElement('input');
       note.placeholder = 'หมายเหตุ (ถ้ามี)';
       d.append(note);
@@ -363,7 +394,6 @@ function showTeam() {
 $('app').addEventListener('input', () => total());
 $('month').onchange = () => calendar();
 $('popupOk').onclick = () => { $('popup').hidden = true; if (afterOk) afterOk(); };
-$('back').onclick = () => { $('msg').textContent = ''; historyPage(false); };
 $('zoom').onclick = () => { $('zoom').hidden = true; };
 $('tabApprove').onclick = () => switchTab('approve');
 $('tabMine').onclick = () => switchTab('mine');
