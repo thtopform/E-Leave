@@ -3,28 +3,125 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>E-Leave ทดสอบ</title>
-<style>body{font-family:sans-serif;padding:24px;line-height:1.7}</style>
+<title>ระบบลาออนไลน์</title>
+<style>
+body{font-family:sans-serif;padding:16px;line-height:1.6;max-width:520px;margin:auto}
+input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16px;padding:8px;margin:4px 0 10px}
+[hidden]{display:none}.red{color:#b00}details{border-top:1px solid #ccc;padding:8px 0}
+</style>
 </head>
 <body>
-<h1>ระบบลาออนไลน์</h1>
-<p id="status">กำลังเชื่อมต่อ LINE…</p>
+<h2>ระบบลาออนไลน์</h2>
+<p id="msg" class="red">กำลังเชื่อมต่อ…</p>
+<div id="link" hidden>
+  รหัสพนักงาน<input id="empCode">
+  รหัสผูกบัญชี (รับจาก HR)<input id="linkCode">
+  <button id="linkBtn">ผูกบัญชี</button>
+</div>
+<div id="app" hidden>
+  <p id="who"></p>
+  ประเภทการลา<select id="type"></select>
+  รูปแบบ<select id="unit"><option value="d">เต็มวัน</option><option value="h">เป็นชั่วโมง</option></select>
+  วันที่เริ่ม<input type="date" id="from">
+  <div id="dayBox">ถึงวันที่<input type="date" id="to"></div>
+  <div id="hourBox" hidden>
+    ตั้งแต่เวลา<select id="s1"></select>
+    ถึงเวลา<select id="s2"></select>
+    เวลาพัก<select id="brk"><option>11:00</option><option>12:00</option></select>
+  </div>
+  รวมการลา<input id="sum" readonly>
+  <p id="warn" class="red"></p>
+  เหตุผล<input id="reason" maxlength="500">
+  <button id="send">ส่งคำขอลา</button>
+  <h3>ประวัติการลา</h3>
+  <div id="history"></div>
+</div>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
 const LIFF_ID = '2013396652-fqexJRif';
+const API_URL = 'ใส่ URL ของ Apps Script ตรงนี้';
+const $ = id => document.getElementById(id);
+let me;
 
-async function start() {
-  const status = document.getElementById('status');
-  try {
-    await liff.init({ liffId: LIFF_ID });
-    if (!liff.isLoggedIn()) { liff.login(); return; }
-    const profile = await liff.getProfile();
-    status.textContent = 'เชื่อมต่อสำเร็จ สวัสดีคุณ ' + profile.displayName;
-  } catch (e) {
-    status.textContent = 'เชื่อมต่อไม่สำเร็จ: ' + e.message;
-  }
+for (let m = 0; m < 1440; m += 30) {
+  const t = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  $('s1').add(new Option(t)); $('s2').add(new Option(t));
 }
-start();
+$('s1').value = '14:00'; $('s2').value = '16:00';
+
+const fmt = h => h % 8 === 0 ? h / 8 + ' วัน' : (h >= 8 ? Math.floor(h / 8) + ' วัน ' : '') + h % 8 + ' ชม.';
+
+function total() {
+  const hourly = $('unit').value === 'h';
+  $('dayBox').hidden = hourly; $('hourBox').hidden = !hourly;
+  const from = $('from').value, to = hourly ? from : $('to').value;
+  let days = 0;
+  if (from && to) for (let d = new Date(from); d <= new Date(to) && days < 366; d.setUTCDate(d.getUTCDate() + 1))
+    if (d.getUTCDay() % 6) days++;
+  let hours = days * 8;
+  if (hourly && days) {
+    const min = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+    const b = min($('brk').value), a = min($('s1').value), z = min($('s2').value);
+    hours = Math.max(0, z - a - Math.max(0, Math.min(z, b + 60) - Math.max(a, b))) / 60;
+  }
+  $('sum').value = hourly ? hours + ' ชั่วโมง' : days + ' วัน';
+  const bal = me.balances.find(x => x.type === $('type').value);
+  const left = Math.max(0, bal ? bal.left : 0);
+  $('warn').textContent = bal && hours > left ? 'คุณมีสิทธิ์การลา ' + bal.type + ' จำนวนคงเหลือ ' + fmt(left) +
+    ' ซึ่งคุณได้ทำการลาเกินสิทธิ์แล้ว บริษัทอาจไม่จ่ายเงินในวันลาที่เกินสิทธิ์' : '';
+}
+
+async function call(data) {
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ ...data, idToken: liff.getIDToken() }) });
+  const out = await res.json();
+  if (out.error === 'TOKEN') { liff.logout(); throw new Error('หมดเวลาใช้งาน กรุณาปิดแล้วเปิดใหม่'); }
+  if (out.error) throw new Error(out.error);
+  return out;
+}
+
+async function run(data) {
+  $('msg').textContent = 'กำลังดำเนินการ…';
+  $('send').disabled = true;
+  try {
+    const out = await call(data);
+    $('link').hidden = !out.needLink; $('app').hidden = !!out.needLink;
+    $('msg').textContent = data.action === 'submit' ? 'ส่งคำขอแล้ว รอหัวหน้าอนุมัติ' : '';
+    if (!out.needLink) show(out);
+  } catch (e) { $('msg').textContent = e.message; }
+  $('send').disabled = false;
+}
+
+function show(out) {
+  me = out;
+  const chosen = $('type').value;
+  $('who').textContent = me.name;
+  $('type').replaceChildren(...me.balances.map(b => new Option(b.type + ' (เหลือ ' + fmt(Math.max(0, b.left)) + ')', b.type)));
+  if (chosen) $('type').value = chosen;
+  else $('brk').value = me.brk;
+  const status = { P: 'รออนุมัติ', A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ' };
+  $('history').replaceChildren(...me.history.slice().reverse().map(h => {
+    const d = document.createElement('details');
+    const s = document.createElement('summary');
+    s.textContent = h.from + ' ' + h.type + ' ' + fmt(h.hours) + ' : ' + status[h.status];
+    const p = document.createElement('p');
+    p.textContent = (h.s1 ? 'เวลา ' + h.s1 + '–' + h.s2 : 'ถึงวันที่ ' + h.to) + ' | เหตุผล: ' + h.reason +
+      (h.over ? ' | ลาเกินสิทธิ์' : '') + (h.note ? ' | หมายเหตุ: ' + h.note : '');
+    d.append(s, p);
+    return d;
+  }));
+  total();
+}
+
+$('app').addEventListener('input', () => total());
+$('linkBtn').onclick = () => run({ action: 'link', empCode: $('empCode').value.trim(), linkCode: $('linkCode').value.trim() });
+$('send').onclick = () => run({ action: 'submit', type: $('type').value, hourly: $('unit').value === 'h',
+  from: $('from').value, to: $('to').value, s1: $('s1').value, s2: $('s2').value,
+  brk: $('brk').value, reason: $('reason').value });
+
+liff.init({ liffId: LIFF_ID }).then(() => {
+  if (!liff.isLoggedIn()) liff.login();
+  else run({ action: 'me' });
+}).catch(e => { $('msg').textContent = 'เชื่อมต่อไม่สำเร็จ: ' + e.message; });
 </script>
 </body>
 </html>
