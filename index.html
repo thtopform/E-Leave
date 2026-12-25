@@ -15,6 +15,7 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
 #popup div{background:#fff;color:#000;border-radius:12px;padding:20px;width:100%;max-width:320px;text-align:center}
 #popup button{background:#06c755;border:0;border-radius:6px}
 #who{white-space:pre-line;background:#f2f2f2;color:#000;border-radius:8px;padding:10px}
+#summary{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 14px}#summary th,#summary td{border:1px solid #bbb;padding:4px;text-align:center;vertical-align:top}#summary th:first-child{text-align:left;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -31,6 +32,7 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
   <div id="teamBox" hidden><h3 id="teamTitle"></h3><div id="team"></div></div>
   <div id="mine">
   <div id="formPage">
+  <div style="overflow-x:auto"><table id="summary"></table></div>
   ประเภทการลา<select id="type"></select>
   รูปแบบ<select id="unit"><option value="d">เต็มวัน</option><option value="h">เป็นชั่วโมง</option></select>
   วันที่เริ่ม<input id="from" readonly placeholder="แตะเพื่อเลือกวัน">
@@ -192,7 +194,7 @@ function total() {
   const from = $('from').value, to = hourly ? from : $('to').value;
   let days = 0;
   if (from && to) for (let d = new Date(from); d <= new Date(to) && days < 366; d.setUTCDate(d.getUTCDate() + 1))
-    if (d.getUTCDay() !== 0 && !me.holidays.some(x => x[0] === d.toISOString().slice(0, 10))) days++;
+    if ($('type').value === 'ลาคลอด' || (d.getUTCDay() !== 0 && !me.holidays.some(x => x[0] === d.toISOString().slice(0, 10)))) days++;
   let hours = days * 8;
   if (hourly && days) {
     const min = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
@@ -265,6 +267,7 @@ function show(out) {
     if (h.photo) d.append(photoButton(h.id));
     return d;
   }));
+  summaryTable();
   showTeam();
   calendar();
   total();
@@ -340,6 +343,25 @@ function switchTab(name) {
   $('tabApprove').style.background = name === 'approve' ? '#06c755' : '';
   $('tabMine').style.background = name === 'mine' ? '#06c755' : '';
   $('msg').textContent = '';
+}
+
+function summaryTable() {
+  const days = hours => hours % 8 ? fmt(hours) : String(hours / 8);
+  const row = (label, values) => {
+    const tr = document.createElement('tr');
+    [label, ...values].forEach((text, i) => {
+      const c = document.createElement(i ? 'td' : 'th');
+      c.textContent = text;
+      tr.append(c);
+    });
+    return tr;
+  };
+  const b = me.balances;
+  $('summary').replaceChildren(
+    row('', b.map(x => x.type)),
+    row('สิทธิการลา', b.map(x => days(x.quota))),
+    row('ใช้สิทธิแล้ว', b.map(x => x.quota - x.left ? days(x.quota - x.left) : '')),
+    row('สิทธิคงเหลือ', b.map(x => days(Math.max(0, x.left)))));
 }
 
 function historyPage(only) {
