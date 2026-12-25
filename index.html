@@ -16,9 +16,11 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
 #popup button{background:#06c755;border:0;border-radius:6px}
 #who{white-space:pre-line;background:#f2f2f2;color:#000;border-radius:8px;padding:10px}
 #summary{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 14px}#summary th,#summary td{border:1px solid #bbb;padding:4px;text-align:center;vertical-align:top}#summary th:first-child{text-align:left;white-space:nowrap}
+#langs{position:sticky;top:0;background:#fff;z-index:5;justify-content:flex-end;gap:4px}#langs button{font-size:13px;padding:4px 10px;margin:2px 0}#langs button.on{background:#06c755}
 </style>
 </head>
 <body>
+<div id="langs" class="nav"><button data-lang="th">ไทย</button><button data-lang="en">English</button><button data-lang="zh">中文</button><button data-lang="my">မြန်မာ</button></div>
 <h2>ระบบลาออนไลน์</h2>
 <p id="msg" class="red">กำลังเชื่อมต่อ…</p>
 <div id="link" hidden>
@@ -69,6 +71,126 @@ input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16p
 const LIFF_ID = '2013396652-fqexJRif';
 const API_URL = 'https://script.google.com/macros/s/AKfycby48306g1MEtNgDjiTWpZVPTJM_LE21QYoy1J49SodhE-xAxtVUooVUl8Fvcd5RXU8f/exec';
 const $ = id => document.getElementById(id);
+// ===== ภาษา: คำภาษาไทย : [English, 中文, မြန်မာ] =====
+const I18N = {
+'ระบบลาออนไลน์':['Online Leave System','在线请假系统','အွန်လိုင်းခွင့်စနစ်'],
+'กำลังเชื่อมต่อ…':['Connecting…','连接中…','ချိတ်ဆက်နေသည်…'],
+'รหัสพนักงาน':['Employee ID','员工编号','ဝန်ထမ်းအမှတ်'],
+'รหัสผูกบัญชี (รับจาก HR)':['Link code (from HR)','绑定码（向人事部领取）','အကောင့်ချိတ်ကုဒ် (HR ထံမှ)'],
+'ผูกบัญชี':['Link account','绑定账号','အကောင့်ချိတ်ရန်'],
+'อนุมัติ':['Approve','批准','ခွင့်ပြုသည်'],
+'ไม่อนุมัติ':['Reject','不批准','ခွင့်မပြုပါ'],
+'การลาของฉัน':['My leave','我的请假','ကျွန်ုပ်၏ခွင့်'],
+'ประเภทการลา':['Leave type','假期类型','ခွင့်အမျိုးအစား'],
+'รูปแบบ':['Duration','请假方式','ခွင့်ပုံစံ'],
+'เต็มวัน':['Full day','全天','တစ်နေ့လုံး'],
+'เป็นชั่วโมง':['Hourly','按小时','နာရီအလိုက်'],
+'วันที่เริ่ม':['Start date','开始日期','စတင်သည့်ရက်'],
+'ถึงวันที่':['End date','结束日期','ပြီးဆုံးသည့်ရက်'],
+'แตะเพื่อเลือกวัน':['Tap to choose a date','点击选择日期','ရက်ရွေးရန် နှိပ်ပါ'],
+'ตั้งแต่เวลา':['From time','开始时间','စတင်ချိန်'],
+'ถึงเวลา':['To time','结束时间','ပြီးဆုံးချိန်'],
+'เวลาพัก':['Break starts','休息开始时间','နားချိန်စတင်ချိန်'],
+'รวมการลา':['Total leave','请假合计','ခွင့်စုစုပေါင်း'],
+'เหตุผล':['Reason','请假原因','အကြောင်းပြချက်'],
+'แนบหลักฐาน (ไม่บังคับ)':['Attach proof (optional)','上传证明（选填）','သက်သေ ပူးတွဲရန် (မဖြစ်မနေမဟုတ်)'],
+'ถ่ายรูป (สูงสุด 5 รูป)':['Take a photo (max 5)','拍照（最多5张）','ဓာတ်ပုံရိုက်ရန် (အများဆုံး ၅ ပုံ)'],
+'เลือกจากอัลบั้ม':['Choose from album','从相册选择','အယ်လ်ဘမ်မှ ရွေးရန်'],
+'ลบรูปทั้งหมด':['Remove all photos','删除全部照片','ပုံအားလုံး ဖျက်ရန်'],
+'ลบรูปที่ {0}':['Remove photo {0}','删除照片 {0}','ပုံ {0} ဖျက်ရန်'],
+'ส่งคำขอลา':['Submit request','提交申请','ခွင့်တင်ရန်'],
+'ปฏิทินการทำงาน':['Work calendar','工作日历','အလုပ်ပြက္ခဒိန်'],
+'แดง = วันอาทิตย์, เขียว = วันหยุดบริษัท, ฟ้า = ลาที่อนุมัติ, เหลือง = รออนุมัติ':['Red = Sunday, green = company holiday, blue = approved, yellow = pending','红=星期日，绿=公司假日，蓝=已批准，黄=待批准','အနီ = တနင်္ဂနွေ၊ အစိမ်း = ကုမ္ပဏီပိတ်ရက်၊ အပြာ = ခွင့်ပြုပြီး၊ အဝါ = စောင့်ဆိုင်းဆဲ'],
+'ประวัติการลา':['Leave history','请假记录','ခွင့်မှတ်တမ်း'],
+'หลักฐานการลา':['Leave proof','请假证明','ခွင့်သက်သေ'],
+'แตะเพื่อปิด':['Tap to close','点击关闭','ပိတ်ရန် နှိပ်ပါ'],
+'วัน':['day(s)','天','ရက်'],
+'ชม.':['hr','小时','နာရီ'],
+'ชั่วโมง':['hour(s)','小时','နာရီ'],
+'รออนุมัติ':['Pending','待批准','စောင့်ဆိုင်းဆဲ'],
+'อนุมัติแล้ว':['Approved','已批准','ခွင့်ပြုပြီး'],
+'ยกเลิกแล้ว':['Cancelled','已取消','ပယ်ဖျက်ပြီး'],
+'เหลือ':['left','剩余','ကျန်'],
+'คุณมีสิทธิ์การลา {0} จำนวนคงเหลือ {1} ซึ่งคุณได้ทำการลาเกินสิทธิ์แล้ว บริษัทอาจไม่จ่ายเงินในวันลาที่เกินสิทธิ์':['Your remaining {0} entitlement is {1}. This request exceeds it. The company may not pay for the excess leave.','您的{0}剩余额度为{1}，本次申请已超出额度，公司可能不支付超额假期的工资。','သင်၏ {0} လက်ကျန်မှာ {1} ဖြစ်ပြီး ယခုတောင်းဆိုမှုသည် ခံစားခွင့်ထက် ကျော်လွန်နေသည်။ ကျော်လွန်သည့်ရက်အတွက် ကုမ္ပဏီက လစာမပေးနိုင်ပါ။'],
+'ดูประวัติการลา':['View leave history','查看请假记录','ခွင့်မှတ်တမ်း ကြည့်ရန်'],
+'ซ่อนประวัติการลา':['Hide leave history','收起请假记录','ခွင့်မှတ်တမ်း ဖျောက်ရန်'],
+'สรุปปี {0} (ไม่รวมคำขอนี้)':['Summary {0} (excluding this request)','{0}年汇总（不含本次申请）','{0} အကျဉ်းချုပ် (ယခုတောင်းဆိုမှု မပါ)'],
+'สิทธิ์':['Entitlement','额度','ခံစားခွင့်'],
+'รายการย้อนหลัง':['Past requests','历史记录','ယခင်မှတ်တမ်းများ'],
+'ไม่มีประวัติการลาอื่น':['No other leave history','没有其他请假记录','အခြားခွင့်မှတ်တမ်း မရှိပါ'],
+'ลาเกินสิทธิ์':['Over entitlement','超出额度','ခံစားခွင့်ထက်ကျော်'],
+'ลาเกินโควต้า':['Over quota','超出配额','ခွင့်ပမာဏ ကျော်လွန်'],
+'ดูหลักฐาน':['View proof','查看证明','သက်သေ ကြည့်ရန်'],
+'ไม่มีรูปแนบ':['No photo attached','无附件照片','ပူးတွဲပုံ မရှိပါ'],
+'หมายเหตุ (ถ้ามี)':['Note (optional)','备注（选填）','မှတ်ချက် (ရှိလျှင်)'],
+'หมายเหตุ':['Note','备注','မှတ်ချက်'],
+'เวลา':['Time','时间','အချိန်'],
+'ถึง':['to','至','မှ'],
+'ยกเลิกการลานี้':['Cancel this leave','取消此假期','ဤခွင့်ကို ပယ်ဖျက်ရန်'],
+'ยืนยันยกเลิกการลาวันที่ {0} ?':['Cancel the leave on {0}?','确认取消 {0} 的假期？','{0} ရက်၏ ခွင့်ကို ပယ်ဖျက်မည်လား?'],
+'คำขอรออนุมัติ':['Pending requests','待审批申请','ခွင့်ပြုရန် စောင့်ဆိုင်းနေသော တောင်းဆိုမှုများ'],
+'ผลการอนุมัติ (HR)':['Approval results (HR)','审批结果（人事部）','ခွင့်ပြုချက်ရလဒ် (HR)'],
+'ไม่มีรายการ':['No items','暂无记录','စာရင်း မရှိပါ'],
+'สิทธิการลา':['Entitlement','假期额度','ခံစားခွင့်'],
+'ใช้สิทธิแล้ว':['Used','已使用','သုံးပြီး'],
+'สิทธิคงเหลือ':['Remaining','剩余','လက်ကျန်'],
+'อา':['Su','日','နွေ'],'จ':['Mo','一','လာ'],'อ':['Tu','二','ဂါ'],'พ':['We','三','ဟူး'],'พฤ':['Th','四','တေး'],'ศ':['Fr','五','ကြာ'],'ส':['Sa','六','နေ'],
+'แนบได้ไม่เกิน 5 รูป ระบบเลือกไว้ให้เท่าที่เหลือ':['Up to 5 photos. Only the remaining slots were filled.','最多5张照片，仅添加了剩余数量。','ပုံ ၅ ပုံသာ ရပါသည်။ ကျန်နေရာအတွက်သာ ထည့်ထားပါသည်။'],
+'เปิดบางรูปไม่ได้ กรุณาเลือกใหม่':['Some photos could not be opened. Please choose again.','部分照片无法打开，请重新选择。','အချို့ပုံများ ဖွင့်မရပါ။ ပြန်ရွေးပါ။'],
+'หมดเวลาใช้งาน กรุณาปิดแล้วเปิดใหม่':['Session expired. Please close and reopen.','登录已过期，请关闭后重新打开。','အချိန်ကုန်သွားပါပြီ။ ပိတ်ပြီး ပြန်ဖွင့်ပါ။'],
+'กำลังดำเนินการ…':['Processing…','处理中…','ဆောင်ရွက်နေသည်…'],
+'ส่งคำขอแล้ว รอหัวหน้าอนุมัติ':['Request sent. Waiting for approval.','申请已提交，等待主管批准。','တောင်းဆိုမှု ပို့ပြီးပါပြီ။ ခွင့်ပြုချက် စောင့်ပါ။'],
+'บันทึกผลแล้ว':['Decision saved','审批结果已保存','ဆုံးဖြတ်ချက် သိမ်းပြီး'],
+'ยกเลิกการลาแล้ว':['Leave cancelled','假期已取消','ခွင့် ပယ်ဖျက်ပြီး'],
+'เชื่อมต่อไม่สำเร็จ':['Connection failed','连接失败','ချိတ်ဆက်မှု မအောင်မြင်ပါ'],
+'ชื่อ':['Name','姓名','အမည်'],'แผนก':['Department','部门','ဌာန'],'ตำแหน่ง':['Position','职位','ရာထူး'],'เพศ':['Gender','性别','ကျား/မ'],
+'Male':['Male','男','ကျား'],'Female':['Female','女','မ'],
+'ลาป่วย':['Sick leave','病假','ဖျားနာခွင့်'],
+'ลากิจ':['Personal leave','事假','ကိစ္စခွင့်'],
+'ลาพักร้อน':['Annual leave','年假','နှစ်ပတ်လည်ခွင့်'],
+'ลาคลอด':['Maternity leave','产假','မီးဖွားခွင့်'],
+'ลาเพื่อช่วยเหลือภรรยาที่คลอดบุตร':['Spouse childbirth leave','陪产假','ဇနီးမီးဖွား ကူညီခွင့်'],
+'รหัสพนักงานหรือรหัสผูกบัญชีไม่ถูกต้อง':['Wrong employee ID or link code','员工编号或绑定码错误','ဝန်ထမ်းအမှတ် သို့မဟုတ် ချိတ်ကုဒ် မှားနေသည်'],
+'วันที่ไม่ถูกต้อง':['Invalid date','日期无效','ရက်စွဲ မမှန်ပါ'],
+'เวลาไม่ถูกต้อง':['Invalid time','时间无效','အချိန် မမှန်ပါ'],
+'กรุณาใส่เหตุผล':['Please enter a reason','请填写原因','အကြောင်းပြချက် ထည့်ပါ'],
+'ประเภทการลาไม่ถูกต้อง':['Invalid leave type','假期类型无效','ခွင့်အမျိုးအစား မမှန်ပါ'],
+'ประเภทการลานี้ไม่ตรงกับเงื่อนไขของคุณ':['You are not eligible for this leave type','您不符合该假期类型的条件','ဤခွင့်အမျိုးအစားကို သင် ခံစားခွင့်မရှိပါ'],
+'ช่วงที่เลือกเป็นวันหยุดหรือเวลาพัก':['The selected period is a holiday or break time','所选时段为假日或休息时间','ရွေးထားသောအချိန်သည် ပိတ်ရက် သို့မဟုတ် နားချိန်ဖြစ်သည်'],
+'ช่วงนี้ซ้ำกับคำขอเดิม':['This period overlaps an existing request','该时段与已有申请重复','ဤအချိန်သည် ယခင်တောင်းဆိုမှုနှင့် ထပ်နေသည်'],
+'คำสั่งไม่ถูกต้อง':['Invalid action','无效操作','လုပ်ဆောင်ချက် မမှန်ပါ'],
+'คำขอนี้ถูกพิจารณาแล้วหรือไม่มีอยู่':['This request was already handled or does not exist','该申请已处理或不存在','ဤတောင်းဆိုမှုကို ဆောင်ရွက်ပြီး သို့မဟုတ် မရှိပါ'],
+'คุณไม่มีสิทธิ์อนุมัติคำขอนี้':['You cannot approve this request','您无权审批该申请','ဤတောင်းဆိုမှုကို ခွင့်ပြုပိုင်ခွင့် မရှိပါ'],
+'รายการนี้ยกเลิกไม่ได้':['This leave cannot be cancelled','该假期无法取消','ဤခွင့်ကို ပယ်ဖျက်၍ မရပါ'],
+'คุณไม่มีสิทธิ์ดูประวัตินี้':['You cannot view this history','您无权查看该记录','ဤမှတ်တမ်းကို ကြည့်ခွင့်မရှိပါ'],
+'ไม่พบรูป':['Photo not found','找不到照片','ပုံ မတွေ့ပါ'],
+'คุณไม่มีสิทธิ์ดูรูปนี้':['You cannot view this photo','您无权查看该照片','ဤပုံကို ကြည့်ခွင့်မရှိပါ'],
+'แนบรูปได้ไม่เกิน 5 รูป':['Maximum 5 photos','最多5张照片','ပုံ အများဆုံး ၅ ပုံ'],
+'รูปไม่ถูกต้องหรือใหญ่เกินไป':['Photo is invalid or too large','照片无效或过大','ပုံ မမှန်ပါ သို့မဟုတ် ကြီးလွန်းသည်']
+};
+let lang = 'th';
+try { lang = localStorage.getItem('lang') || 'th'; } catch (e) {}
+
+function T(key, ...values) {
+  const i = ['en', 'zh', 'my'].indexOf(lang);
+  let text = i < 0 || !I18N[key] ? key : I18N[key][i];
+  values.forEach((v, n) => { text = text.replace('{' + n + '}', v); });
+  return text;
+}
+
+// แปลเฉพาะป้ายกำกับของข้อมูลพนักงาน ไม่แปลชื่อหรือข้อมูลที่กรอกเอง
+const tInfo = info => info.split('\n').map(line => {
+  const i = line.indexOf(': ');
+  const label = line.slice(0, i), value = line.slice(i + 2);
+  return T(label) + ': ' + (label === 'เพศ' ? T(value) : value);
+}).join('\n');
+
+let msgKey = 'กำลังเชื่อมต่อ…', msgExtra = '';
+function setMsg(key, extra) {
+  msgKey = key || '';
+  msgExtra = extra ? ': ' + extra : '';
+  document.getElementById('msg').textContent = T(msgKey) + msgExtra;
+}
 let me, photos = [], loading = false;
 
 function drawPreview() {
@@ -78,7 +200,7 @@ function drawPreview() {
     img.style.maxWidth = '100%';
     img.src = 'data:image/jpeg;base64,' + data;
     const b = document.createElement('button');
-    b.textContent = 'ลบรูปที่ ' + (i + 1);
+    b.textContent = T('ลบรูปที่ {0}', i + 1);
     b.onclick = () => { photos.splice(i, 1); drawPreview(); };
     box.append(img, b);
     return box;
@@ -114,10 +236,10 @@ async function pickPhoto(input) {
   input.value = '';
   if (!files.length) return;
   loading = true;
-  $('msg').textContent = files.length > 5 - photos.length ? 'แนบได้ไม่เกิน 5 รูป ระบบเลือกไว้ให้เท่าที่เหลือ' : '';
+  setMsg(files.length > 5 - photos.length ? 'แนบได้ไม่เกิน 5 รูป ระบบเลือกไว้ให้เท่าที่เหลือ' : '');
   for (const file of files.slice(0, 5 - photos.length)) {
     try { photos.push(await shrink(file)); }
-    catch (e) { $('msg').textContent = 'เปิดบางรูปไม่ได้ กรุณาเลือกใหม่'; }
+    catch (e) { setMsg('เปิดบางรูปไม่ได้ กรุณาเลือกใหม่'); }
   }
   drawPreview();
   loading = false;
@@ -133,7 +255,7 @@ function historyButton(id) {
   const box = document.createElement('div');
   const b = document.createElement('button');
   const panel = document.createElement('div');
-  b.textContent = 'ดูประวัติการลา';
+  b.textContent = T('ดูประวัติการลา');
   panel.hidden = true;
   box.append(b, panel);
   const line = text => {
@@ -142,19 +264,19 @@ function historyButton(id) {
     panel.append(p);
   };
   b.onclick = async () => {
-    if (!panel.hidden) { panel.hidden = true; b.textContent = 'ดูประวัติการลา'; return; }
+    if (!panel.hidden) { panel.hidden = true; b.textContent = T('ดูประวัติการลา'); return; }
     b.disabled = true;
     try {
       const out = await call({ action: 'empHistory', id: id });
-      const status = { P: 'รออนุมัติ', A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ', C: 'ยกเลิกแล้ว' };
+      const status = { P: T('รออนุมัติ'), A: T('อนุมัติแล้ว'), R: T('ไม่อนุมัติ'), C: T('ยกเลิกแล้ว') };
       panel.replaceChildren();
-      line('สรุปปี ' + out.year + ' (ไม่รวมคำขอนี้)');
-      out.summary.forEach(x => line(x.type + ': สิทธิ์ ' + fmt(x.quota) + ', อนุมัติแล้ว ' + fmt(x.approved) + ', รออนุมัติ ' + fmt(x.pending)));
-      line(out.list.length ? 'รายการย้อนหลัง' : 'ไม่มีประวัติการลาอื่น');
-      out.list.forEach(x => line(x.from + (x.s1 ? ' ' + x.s1 + '–' + x.s2 : x.to !== x.from ? ' ถึง ' + x.to : '') +
-        ' | ' + x.type + ' ' + fmt(x.hours) + ' | ' + status[x.status] + (x.over ? ' | ลาเกินสิทธิ์' : '')));
+      line(T('สรุปปี {0} (ไม่รวมคำขอนี้)', out.year));
+      out.summary.forEach(x => line(T(x.type) + ': ' + T('สิทธิ์') + ' ' + fmt(x.quota) + ', ' + T('อนุมัติแล้ว') + ' ' + fmt(x.approved) + ', ' + T('รออนุมัติ') + ' ' + fmt(x.pending)));
+      line(T(out.list.length ? 'รายการย้อนหลัง' : 'ไม่มีประวัติการลาอื่น'));
+      out.list.forEach(x => line(x.from + (x.s1 ? ' ' + x.s1 + '–' + x.s2 : x.to !== x.from ? ' ' + T('ถึง') + ' ' + x.to : '') +
+        ' | ' + T(x.type) + ' ' + fmt(x.hours) + ' | ' + status[x.status] + (x.over ? ' | ' + T('ลาเกินสิทธิ์') : '')));
       panel.hidden = false;
-      b.textContent = 'ซ่อนประวัติการลา';
+      b.textContent = T('ซ่อนประวัติการลา');
     } catch (e) { popup(e.message); }
     b.disabled = false;
   };
@@ -163,7 +285,7 @@ function historyButton(id) {
 
 function photoButton(id) {
   const b = document.createElement('button');
-  b.textContent = 'ดูหลักฐาน';
+  b.textContent = T('ดูหลักฐาน');
   b.onclick = async () => {
     b.disabled = true;
     try {
@@ -175,7 +297,7 @@ function photoButton(id) {
         img.onclick = () => zoom(img.src);
         return img;
       }));
-    } catch (e) { $('msg').textContent = e.message; b.disabled = false; }
+    } catch (e) { setMsg(e.message); b.disabled = false; }
   };
   return b;
 }
@@ -186,7 +308,7 @@ for (let m = 0; m < 1440; m += 30) {
 }
 $('s1').value = '14:00'; $('s2').value = '16:00';
 
-const fmt = h => h % 8 === 0 ? h / 8 + ' วัน' : (h >= 8 ? Math.floor(h / 8) + ' วัน ' : '') + h % 8 + ' ชม.';
+const fmt = h => h % 8 === 0 ? h / 8 + ' ' + T('วัน') : (h >= 8 ? Math.floor(h / 8) + ' ' + T('วัน') + ' ' : '') + h % 8 + ' ' + T('ชม.');
 
 function total() {
   const hourly = $('unit').value === 'h';
@@ -201,11 +323,10 @@ function total() {
     const b = min($('brk').value), a = min($('s1').value), z = min($('s2').value);
     hours = Math.max(0, z - a - Math.max(0, Math.min(z, b + 60) - Math.max(a, b))) / 60;
   }
-  $('sum').value = hourly ? hours + ' ชั่วโมง' : days + ' วัน';
+  $('sum').value = hourly ? hours + ' ' + T('ชั่วโมง') : days + ' ' + T('วัน');
   const bal = me.balances.find(x => x.type === $('type').value);
   const left = Math.max(0, bal ? bal.left : 0);
-  $('warn').textContent = bal && hours > left ? 'คุณมีสิทธิ์การลา ' + bal.type + ' จำนวนคงเหลือ ' + fmt(left) +
-    ' ซึ่งคุณได้ทำการลาเกินสิทธิ์แล้ว บริษัทอาจไม่จ่ายเงินในวันลาที่เกินสิทธิ์' : '';
+  $('warn').textContent = bal && hours > left ? T('คุณมีสิทธิ์การลา {0} จำนวนคงเหลือ {1} ซึ่งคุณได้ทำการลาเกินสิทธิ์แล้ว บริษัทอาจไม่จ่ายเงินในวันลาที่เกินสิทธิ์', T(bal.type), fmt(left)) : '';
 }
 
 async function call(data) {
@@ -217,13 +338,13 @@ async function call(data) {
 }
 
 async function run(data) {
-  $('msg').textContent = 'กำลังดำเนินการ…';
+  setMsg('กำลังดำเนินการ…');
   $('send').disabled = true;
   try {
     const out = await call(data);
     $('link').hidden = !out.needLink; $('app').hidden = !!out.needLink;
     if (!out.needLink) show(out);
-    $('msg').textContent = data.action === 'submit' ? 'ส่งคำขอแล้ว รอหัวหน้าอนุมัติ' : data.action === 'decide' ? 'บันทึกผลแล้ว' : data.action === 'cancel' ? 'ยกเลิกการลาแล้ว' : '';
+    setMsg(data.action === 'submit' ? 'ส่งคำขอแล้ว รอหัวหน้าอนุมัติ' : data.action === 'decide' ? 'บันทึกผลแล้ว' : data.action === 'cancel' ? 'ยกเลิกการลาแล้ว' : '');
     if (data.action === 'submit') {
       clearPhoto();
       $('from').value = $('to').value = $('reason').value = '';
@@ -231,7 +352,7 @@ async function run(data) {
       popup('ส่งคำขอแล้ว รอหัวหน้าอนุมัติ', () => historyPage(true));
     }
   } catch (e) {
-    $('msg').textContent = e.message;
+    setMsg(e.message);
     if (data.action === 'submit') popup(e.message);
   }
   $('send').disabled = false;
@@ -240,25 +361,25 @@ async function run(data) {
 function show(out) {
   me = out;
   const chosen = $('type').value;
-  $('who').textContent = me.info;
-  $('type').replaceChildren(...me.balances.map(b => new Option(b.type + ' (เหลือ ' + fmt(Math.max(0, b.left)) + ')', b.type)));
+  $('who').textContent = tInfo(me.info);
+  $('type').replaceChildren(...me.balances.map(b => new Option(T(b.type) + ' (' + T('เหลือ') + ' ' + fmt(Math.max(0, b.left)) + ')', b.type)));
   if (chosen) $('type').value = chosen;
   else $('brk').value = me.brk;
-  const status = { P: 'รออนุมัติ', A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ', C: 'ยกเลิกแล้ว' };
+  const status = { P: T('รออนุมัติ'), A: T('อนุมัติแล้ว'), R: T('ไม่อนุมัติ'), C: T('ยกเลิกแล้ว') };
   $('history').replaceChildren(...me.history.slice().reverse().map(h => {
     const d = document.createElement('details');
     const s = document.createElement('summary');
-    s.textContent = h.from + ' ' + h.type + ' ' + fmt(h.hours) + ' : ' + status[h.status];
+    s.textContent = h.from + ' ' + T(h.type) + ' ' + fmt(h.hours) + ' : ' + status[h.status];
     const p = document.createElement('p');
-    p.textContent = (h.s1 ? 'เวลา ' + h.s1 + '–' + h.s2 : 'ถึงวันที่ ' + h.to) + ' | เหตุผล: ' + h.reason +
-      (h.over ? ' | ลาเกินสิทธิ์' : '') + (h.note ? ' | หมายเหตุ: ' + h.note : '');
+    p.textContent = (h.s1 ? T('เวลา') + ' ' + h.s1 + '–' + h.s2 : T('ถึงวันที่') + ' ' + h.to) + ' | ' + T('เหตุผล') + ': ' + h.reason +
+      (h.over ? ' | ' + T('ลาเกินสิทธิ์') : '') + (h.note ? ' | ' + T('หมายเหตุ') + ': ' + h.note : '');
     d.append(s, p);
     if (h.canCancel) {
       d.open = true; // ให้เห็นปุ่มยกเลิกโดยไม่ต้องแตะเปิด
       const b = document.createElement('button');
-      b.textContent = 'ยกเลิกการลานี้';
+      b.textContent = T('ยกเลิกการลานี้');
       b.onclick = () => {
-        if (!confirm('ยืนยันยกเลิกการลาวันที่ ' + h.from + ' ?')) return;
+        if (!confirm(T('ยืนยันยกเลิกการลาวันที่ {0} ?', h.from))) return;
         b.disabled = true;
         run({ action: 'cancel', id: h.id });
       };
@@ -283,7 +404,7 @@ function monthCells(y, m, pick, selected) {
     c.className = cls || '';
     return c;
   };
-  const cells = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(t => cell(t));
+  const cells = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(t => cell(T(t)));
   for (let i = 0; i < new Date(y, m - 1, 1).getDay(); i++) cells.push(cell(''));
   for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
     const date = y + '-' + pad(m) + '-' + pad(d);
@@ -312,7 +433,7 @@ function openPicker(id, y, m) {
   const nav = document.createElement('div');
   nav.className = 'nav';
   const title = document.createElement('b');
-  title.textContent = first.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+  title.textContent = first.toLocaleDateString({ th: 'th-TH', en: 'en-GB', zh: 'zh-CN', my: 'my-MM' }[lang], { month: 'long', year: 'numeric' });
   nav.append(button('‹', -1), title, button('›', 1));
   const grid = document.createElement('div');
   grid.className = 'cal';
@@ -342,7 +463,7 @@ function switchTab(name) {
   $('mine').hidden = name !== 'mine';
   $('tabApprove').style.background = name === 'approve' ? '#06c755' : '';
   $('tabMine').style.background = name === 'mine' ? '#06c755' : '';
-  $('msg').textContent = '';
+  setMsg('');
 }
 
 function summaryTable() {
@@ -358,10 +479,10 @@ function summaryTable() {
   };
   const b = me.balances;
   $('summary').replaceChildren(
-    row('', b.map(x => x.type)),
-    row('สิทธิการลา', b.map(x => days(x.quota))),
-    row('ใช้สิทธิแล้ว', b.map(x => x.quota - x.left ? days(x.quota - x.left) : '')),
-    row('สิทธิคงเหลือ', b.map(x => days(Math.max(0, x.left)))));
+    row('', b.map(x => T(x.type))),
+    row(T('สิทธิการลา'), b.map(x => days(x.quota))),
+    row(T('ใช้สิทธิแล้ว'), b.map(x => x.quota - x.left ? days(x.quota - x.left) : '')),
+    row(T('สิทธิคงเหลือ'), b.map(x => days(Math.max(0, x.left)))));
 }
 
 function historyPage(only) {
@@ -371,7 +492,7 @@ function historyPage(only) {
 
 let afterOk = null; // สิ่งที่ต้องทำเมื่อกด OK
 function popup(text, next) {
-  $('popupText').textContent = text;
+  $('popupText').textContent = T(text);
   afterOk = next || null;
   $('popup').hidden = false;
 }
@@ -382,16 +503,16 @@ function showTeam() {
   $('tabs').hidden = !mgr;
   if (mgr) switchTab(tab);
   else $('mine').hidden = false;
-  $('teamTitle').textContent = mgr ? 'คำขอรออนุมัติ' : 'ผลการอนุมัติ (HR)';
+  $('teamTitle').textContent = T(mgr ? 'คำขอรออนุมัติ' : 'ผลการอนุมัติ (HR)');
   $('team').replaceChildren(...me.team.map(h => {
     const d = document.createElement('div');
     const p = document.createElement('p');
     const amount = document.createElement(h.over ? 'b' : 'span');
-    amount.textContent = fmt(h.hours) + (h.over ? ' (ลาเกินโควต้า)' : '');
+    amount.textContent = fmt(h.hours) + (h.over ? ' (' + T('ลาเกินโควต้า') + ')' : '');
     if (h.over) amount.className = 'red';
-    p.append(h.info + '\n' + h.type + ' ', amount, ' | ' + h.from +
-      (h.s1 ? ' ' + h.s1 + '–' + h.s2 : ' ถึง ' + h.to) + ' | ' + h.reason +
-      (mgr ? '' : ' | ' + ({ A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ', C: 'ยกเลิกแล้ว' })[h.status]));
+    p.append(tInfo(h.info) + '\n' + T(h.type) + ' ', amount, ' | ' + h.from +
+      (h.s1 ? ' ' + h.s1 + '–' + h.s2 : ' ' + T('ถึง') + ' ' + h.to) + ' | ' + h.reason +
+      (mgr ? '' : ' | ' + T({ A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ', C: 'ยกเลิกแล้ว' }[h.status])));
     p.style.whiteSpace = 'pre-line';
     d.style.borderTop = '2px solid #ccc';
     d.append(p);
@@ -400,23 +521,23 @@ function showTeam() {
       d.append(view);
       if (mgr) view.click(); // หัวหน้าเห็นรูปทันที
     } else {
-      d.append('ไม่มีรูปแนบ');
+      d.append(T('ไม่มีรูปแนบ'));
     }
     if (mgr) {
       d.append(historyButton(h.id));
       const note = document.createElement('input');
-      note.placeholder = 'หมายเหตุ (ถ้ามี)';
+      note.placeholder = T('หมายเหตุ (ถ้ามี)');
       d.append(note);
       [['อนุมัติ', 'A'], ['ไม่อนุมัติ', 'R']].forEach(([label, status]) => {
         const b = document.createElement('button');
-        b.textContent = label;
+        b.textContent = T(label);
         b.onclick = () => { b.disabled = true; run({ action: 'decide', id: h.id, status: status, note: note.value }); };
         d.append(b);
       });
     }
     return d;
   }));
-  if (!me.team.length) $('team').textContent = 'ไม่มีรายการ';
+  if (!me.team.length) $('team').textContent = T('ไม่มีรายการ');
 }
 
 $('app').addEventListener('input', () => total());
@@ -438,10 +559,38 @@ $('send').onclick = () => !loading && run({ action: 'submit', type: $('type').va
   from: $('from').value, to: $('to').value, s1: $('s1').value, s2: $('s2').value,
   brk: $('brk').value, reason: $('reason').value, photos: photos });
 
+// จำข้อความไทยเดิมของป้ายคงที่ไว้ เพื่อสลับภาษาได้
+const fixed = [];
+const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+for (let n; (n = walker.nextNode());)
+  if (I18N[n.textContent.trim()] && !n.parentElement.closest('#msg, script')) fixed.push([n, 'textContent', n.textContent.trim()]);
+document.querySelectorAll('[placeholder], [alt]').forEach(el => {
+  const attr = el.hasAttribute('placeholder') ? 'placeholder' : 'alt';
+  fixed.push([el, attr, el.getAttribute(attr)]);
+});
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = T('ระบบลาออนไลน์');
+  fixed.forEach(([node, prop, key]) => { node[prop] = T(key); });
+  $('msg').textContent = T(msgKey) + msgExtra;
+  document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  $('fromPick').hidden = $('toPick').hidden = true;
+  drawPreview();
+  if (me) show(me);
+}
+
+document.querySelectorAll('#langs button').forEach(b => b.onclick = () => {
+  lang = b.dataset.lang;
+  try { localStorage.setItem('lang', lang); } catch (e) {}
+  applyLang();
+});
+applyLang();
+
 liff.init({ liffId: LIFF_ID }).then(() => {
   if (!liff.isLoggedIn()) liff.login();
   else run({ action: 'me' });
-}).catch(e => { $('msg').textContent = 'เชื่อมต่อไม่สำเร็จ: ' + e.message; });
+}).catch(e => { setMsg('เชื่อมต่อไม่สำเร็จ', e.message); });
 </script>
 </body>
 </html>
