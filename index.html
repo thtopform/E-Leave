@@ -5,18 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ระบบลาออนไลน์</title>
 <style>
-body{font-family:sans-serif;padding:16px;line-height:1.6;max-width:520px;margin:auto}
-input,select,button{display:block;width:100%;box-sizing:border-box;font-size:16px;padding:8px;margin:4px 0 10px}
-[hidden]{display:none!important}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.cal span{padding:8px 0;cursor:pointer}.sel{outline:2px solid #000}.nav{display:flex;gap:8px;align-items:center;text-align:center}.nav b{flex:1}.nav button{width:auto}.off{background:#fdd;color:#900}.hol{background:#c9efd0;color:#065f1e}.lv{background:#cde8ff;color:#036}.pd{background:#ffeeba;color:#640}.red{color:#b00}details{border-top:1px solid #ccc;padding:8px 0}
-.thumb{width:80px;height:80px;object-fit:cover;margin:0 8px 8px 0;border:1px solid #ccc;border-radius:6px;cursor:pointer}
+:root{color-scheme:light;--main:#1e40af;--accent:#facc15;--ink:#14213d;--line:#dbe4f5}
+*{box-sizing:border-box}
+body{font-family:sans-serif;margin:auto;max-width:520px;padding:0 14px 32px;line-height:1.6;background:#fff;color:var(--ink)}
+h2{margin:0 -14px 14px;padding:20px 16px;background:#1e40af;border-bottom:6px solid var(--accent);color:#fff;border-radius:0 0 22px 22px;font-size:22px}
+h3{font-size:17px;margin:22px 0 10px;padding-left:10px;border-left:5px solid var(--accent)}
+input,select,button{display:block;width:100%;font:inherit;font-size:16px;padding:11px 12px;margin:4px 0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--main)}
+input[readonly]{background:#eaf1ff}
+input[type=file]{font-size:14px;border-style:dashed;border-color:#eab308}
+button{background:#eaf1ff;color:#1e40af;border-color:transparent;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+#send,#linkBtn,#popupOk{background:var(--accent);color:#14213d;box-shadow:0 4px 12px rgba(234,179,8,.4)}
+button.ok{background:#16a34a;color:#fff}button.no,button.cancel,#removePhoto{background:#fee2e2;color:#b91c1c}
+[hidden]{display:none!important}.red{color:#dc2626}
+.nav{display:flex;gap:8px;align-items:center;text-align:center}.nav b{flex:1}.nav button{width:auto}
+#tabs button{flex:1}#tabs button.on{background:var(--main);color:#fff}
+#langs{position:sticky;top:0;z-index:5;justify-content:flex-end;gap:4px;background:#fff;padding:6px 0}
+#langs button{font-size:13px;padding:4px 11px;margin:0;border-radius:20px}#langs button.on{background:var(--main);color:#fff}
+#who{white-space:pre-line;background:#fff;border-radius:16px;border-left:6px solid var(--accent);padding:12px 14px;box-shadow:0 2px 10px rgba(20,33,61,.08)}
+#summary{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 14px;background:#fff}
+#summary th,#summary td{border:1px solid var(--line);padding:7px 4px;text-align:center;vertical-align:top}
+#summary th:first-child{text-align:left;white-space:nowrap}
+#summary tr:first-child>*{background:var(--main);color:#fff}
+#summary tr:last-child td{background:#fef9c3;color:#1e3a8a;font-weight:bold;font-size:16px}
+details,#team>div{background:#fff;border-radius:14px;padding:10px 14px;margin:0 0 10px;box-shadow:0 2px 10px rgba(20,33,61,.08);border-left:6px solid #94a3b8}
+#team>div{border-left-color:#f59e0b}
+details.sP{border-left-color:#f59e0b}details.sA{border-left-color:#16a34a}details.sR{border-left-color:#dc2626}
+summary{font-weight:bold}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;background:#fff;border-radius:14px;padding:8px;margin-bottom:8px}
+.cal span{padding:7px 0;border-radius:9px;cursor:pointer}
+.off{background:#fee2e2;color:#b91c1c}.hol{background:#bbf7d0;color:#166534}.lv{background:#bfdbfe;color:#1e3a8a}.pd{background:#fde68a;color:#78350f}.sel{outline:3px solid var(--main)}
+.thumb{width:80px;height:80px;object-fit:cover;margin:0 8px 8px 0;border-radius:10px;cursor:pointer}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;z-index:10}
 #zoom img{max-width:100%;max-height:85%}
-#popup{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:24px;z-index:20}
-#popup div{background:#fff;color:#000;border-radius:12px;padding:20px;width:100%;max-width:320px;text-align:center}
-#popup button{background:#06c755;border:0;border-radius:6px}
-#who{white-space:pre-line;background:#f2f2f2;color:#000;border-radius:8px;padding:10px}
-#summary{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 14px}#summary th,#summary td{border:1px solid #bbb;padding:4px;text-align:center;vertical-align:top}#summary th:first-child{text-align:left;white-space:nowrap}
-#langs{position:sticky;top:0;background:#fff;z-index:5;justify-content:flex-end;gap:4px}#langs button{font-size:13px;padding:4px 10px;margin:2px 0}#langs button.on{background:#06c755}
+#popup{position:fixed;inset:0;background:rgba(20,33,61,.55);display:flex;align-items:center;justify-content:center;padding:24px;z-index:20}
+#popup div{background:#fff;border-radius:20px;padding:22px;width:100%;max-width:320px;text-align:center}
 </style>
 </head>
 <body>
@@ -368,6 +392,7 @@ function show(out) {
   const status = { P: T('รออนุมัติ'), A: T('อนุมัติแล้ว'), R: T('ไม่อนุมัติ'), C: T('ยกเลิกแล้ว') };
   $('history').replaceChildren(...me.history.slice().reverse().map(h => {
     const d = document.createElement('details');
+    d.className = 's' + h.status;
     const s = document.createElement('summary');
     s.textContent = h.from + ' ' + T(h.type) + ' ' + fmt(h.hours) + ' : ' + status[h.status];
     const p = document.createElement('p');
@@ -378,6 +403,7 @@ function show(out) {
       d.open = true; // ให้เห็นปุ่มยกเลิกโดยไม่ต้องแตะเปิด
       const b = document.createElement('button');
       b.textContent = T('ยกเลิกการลานี้');
+      b.className = 'cancel';
       b.onclick = () => {
         if (!confirm(T('ยืนยันยกเลิกการลาวันที่ {0} ?', h.from))) return;
         b.disabled = true;
@@ -461,8 +487,8 @@ function switchTab(name) {
   tab = name;
   $('teamBox').hidden = name !== 'approve';
   $('mine').hidden = name !== 'mine';
-  $('tabApprove').style.background = name === 'approve' ? '#06c755' : '';
-  $('tabMine').style.background = name === 'mine' ? '#06c755' : '';
+  $('tabApprove').classList.toggle('on', name === 'approve');
+  $('tabMine').classList.toggle('on', name === 'mine');
   setMsg('');
 }
 
@@ -514,7 +540,6 @@ function showTeam() {
       (h.s1 ? ' ' + h.s1 + '–' + h.s2 : ' ' + T('ถึง') + ' ' + h.to) + ' | ' + h.reason +
       (mgr ? '' : ' | ' + T({ A: 'อนุมัติแล้ว', R: 'ไม่อนุมัติ', C: 'ยกเลิกแล้ว' }[h.status])));
     p.style.whiteSpace = 'pre-line';
-    d.style.borderTop = '2px solid #ccc';
     d.append(p);
     if (h.photo) {
       const view = photoButton(h.id);
@@ -531,6 +556,7 @@ function showTeam() {
       [['อนุมัติ', 'A'], ['ไม่อนุมัติ', 'R']].forEach(([label, status]) => {
         const b = document.createElement('button');
         b.textContent = T(label);
+        b.className = status === 'A' ? 'ok' : 'no';
         b.onclick = () => { b.disabled = true; run({ action: 'decide', id: h.id, status: status, note: note.value }); };
         d.append(b);
       });
