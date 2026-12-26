@@ -41,6 +41,9 @@ summary{font-weight:bold}
 #zoom img{max-width:100%;max-height:85%}
 #popup{position:fixed;inset:0;background:rgba(20,33,61,.55);display:flex;align-items:center;justify-content:center;padding:24px;z-index:20}
 #popup div{background:#fff;border-radius:20px;padding:22px;width:100%;max-width:320px;text-align:center}
+#formView{position:fixed;inset:0;background:#fff;z-index:15;display:flex;flex-direction:column;padding:8px}
+#formView button{margin:0 0 8px}#formFrame{flex:1;width:100%;border:1px solid var(--line);border-radius:10px}
+.chk{display:inline-block;width:50%;padding:4px 0}.chk input{display:inline;width:18px;height:18px;margin:0 4px 0 0;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -64,6 +67,7 @@ summary{font-weight:bold}
   วันที่เริ่ม<input id="from" readonly placeholder="แตะเพื่อเลือกวัน">
   <div id="fromPick" hidden></div>
   <div id="dayBox">ถึงวันที่<input id="to" readonly placeholder="แตะเพื่อเลือกวัน"><div id="toPick" hidden></div></div>
+  <div id="symptomBox" hidden><p>อาการป่วย</p><label class="chk"><input type="checkbox" value="1"> <span>ปวดศีรษะ</span></label><label class="chk"><input type="checkbox" value="2"> <span>เจ็บตา</span></label><label class="chk"><input type="checkbox" value="3"> <span>ปวดฟัน</span></label><label class="chk"><input type="checkbox" value="4"> <span>ปวดท้อง</span></label><label class="chk"><input type="checkbox" value="5"> <span>ปวดหู</span></label><label class="chk"><input type="checkbox" value="6"> <span>เจ็บคอ</span></label><label class="chk"><input type="checkbox" value="7"> <span>เป็นไข้ ตัวร้อน</span></label><label class="chk"><input type="checkbox" value="8"> <span>อื่น ๆ</span></label><input id="symptomOther" maxlength="100" placeholder="ระบุอาการอื่น"></div>
   <div id="hourBox" hidden>
     ตั้งแต่เวลา<select id="s1"></select>
     ถึงเวลา<select id="s2"></select>
@@ -88,6 +92,7 @@ summary{font-weight:bold}
   <div id="history"></div>
   </div>
 </div>
+<div id="formView" hidden><button id="formClose">ปิดใบลา</button><iframe id="formFrame" sandbox="" title="ใบลา"></iframe></div>
 <div id="popup" hidden role="alertdialog" aria-labelledby="popupText"><div><p id="popupText"></p><button id="popupOk">OK</button></div></div>
 <div id="zoom" hidden><img id="zoomImg" alt="หลักฐานการลา"><p>แตะเพื่อปิด</p></div>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
@@ -97,6 +102,20 @@ const API_URL = 'https://script.google.com/macros/s/AKfycby48306g1MEtNgDjiTWpZVP
 const $ = id => document.getElementById(id);
 // ===== ภาษา: คำภาษาไทย : [English, 中文, မြန်မာ] =====
 const I18N = {
+'อาการป่วย':['Symptoms','症状','ရောဂါလက္ခဏာ'],
+'ระบุอาการอื่น':['Describe other symptom','其他症状说明','အခြားလက္ခဏာ ဖော်ပြပါ'],
+'ปวดศีรษะ':['Headache','头痛','ခေါင်းကိုက်ခြင်း'],
+'เจ็บตา':['Eye pain','眼痛','မျက်စိနာခြင်း'],
+'ปวดฟัน':['Toothache','牙痛','သွားကိုက်ခြင်း'],
+'ปวดท้อง':['Stomach ache','肚子痛','ဗိုက်အောင့်ခြင်း'],
+'ปวดหู':['Earache','耳痛','နားကိုက်ခြင်း'],
+'เจ็บคอ':['Sore throat','喉咙痛','လည်ချောင်းနာခြင်း'],
+'เป็นไข้ ตัวร้อน':['Fever','发烧','အဖျားတက်ခြင်း'],
+'อื่น ๆ':['Other','其他','အခြား'],
+'ดูใบลา':['View leave form','查看请假单','ခွင့်ပုံစံ ကြည့်ရန်'],
+'ปิดใบลา':['Close form','关闭请假单','ပုံစံ ပိတ်ရန်'],
+'ยังไม่ได้ตั้งค่าแบบฟอร์มใบลา':['The leave form is not set up yet','尚未设置请假单模板','ခွင့်ပုံစံ မသတ်မှတ်ရသေးပါ'],
+'คุณไม่มีสิทธิ์ดูใบลานี้':['You cannot view this form','您无权查看该请假单','ဤခွင့်ပုံစံကို ကြည့်ခွင့်မရှိပါ'],
 'ระบบลาออนไลน์':['Online Leave System','在线请假系统','အွန်လိုင်းခွင့်စနစ်'],
 'กำลังเชื่อมต่อ…':['Connecting…','连接中…','ချိတ်ဆက်နေသည်…'],
 'รหัสพนักงาน':['Employee ID','员工编号','ဝန်ထမ်းအမှတ်'],
@@ -337,6 +356,7 @@ const fmt = h => h % 8 === 0 ? h / 8 + ' ' + T('วัน') : (h >= 8 ? Math.flo
 function total() {
   const hourly = $('unit').value === 'h';
   $('dayBox').hidden = hourly; $('hourBox').hidden = !hourly;
+  $('symptomBox').hidden = $('type').value !== 'ลาป่วย';
   const from = $('from').value, to = hourly ? from : $('to').value;
   let days = 0;
   if (from && to) for (let d = new Date(from); d <= new Date(to) && days < 366; d.setUTCDate(d.getUTCDate() + 1))
@@ -371,9 +391,10 @@ async function run(data) {
     setMsg(data.action === 'submit' ? 'ส่งคำขอแล้ว รอหัวหน้าอนุมัติ' : data.action === 'decide' ? 'บันทึกผลแล้ว' : data.action === 'cancel' ? 'ยกเลิกการลาแล้ว' : '');
     if (data.action === 'submit') {
       clearPhoto();
-      $('from').value = $('to').value = $('reason').value = '';
+      $('from').value = $('to').value = $('reason').value = $('symptomOther').value = '';
+      document.querySelectorAll('#symptomBox input:checked').forEach(c => c.checked = false);
       total();
-      popup('ส่งคำขอแล้ว รอหัวหน้าอนุมัติ', () => historyPage(true));
+      popup('ส่งคำขอแล้ว รอหัวหน้าอนุมัติ', () => { historyPage(true); showForm(out.newId); });
     }
   } catch (e) {
     setMsg(e.message);
@@ -399,6 +420,10 @@ function show(out) {
     p.textContent = (h.s1 ? T('เวลา') + ' ' + h.s1 + '–' + h.s2 : T('ถึงวันที่') + ' ' + h.to) + ' | ' + T('เหตุผล') + ': ' + h.reason +
       (h.over ? ' | ' + T('ลาเกินสิทธิ์') : '') + (h.note ? ' | ' + T('หมายเหตุ') + ': ' + h.note : '');
     d.append(s, p);
+    const view = document.createElement('button');
+    view.textContent = T('ดูใบลา');
+    view.onclick = () => showForm(h.id);
+    d.append(view);
     if (h.canCancel) {
       d.open = true; // ให้เห็นปุ่มยกเลิกโดยไม่ต้องแตะเปิด
       const b = document.createElement('button');
@@ -511,6 +536,17 @@ function summaryTable() {
     row(T('สิทธิคงเหลือ'), b.map(x => days(Math.max(0, x.left)))));
 }
 
+async function showForm(id) {
+  setMsg('กำลังดำเนินการ…');
+  try {
+    const out = await call({ action: 'form', id: id });
+    // ปรับหน้าเอกสารให้พอดีกับจอมือถือ
+    $('formFrame').srcdoc = out.html + '<style>body{max-width:100%!important;padding:12px!important}table{width:100%!important}td{width:auto!important}img{max-width:100%}</style>';
+    $('formView').hidden = false;
+    setMsg('');
+  } catch (e) { setMsg(e.message); popup(e.message); }
+}
+
 function historyPage(only) {
   $('formPage').hidden = only;
   window.scrollTo(0, 0);
@@ -569,6 +605,7 @@ function showTeam() {
 $('app').addEventListener('input', () => total());
 $('month').onchange = () => calendar();
 $('popupOk').onclick = () => { $('popup').hidden = true; if (afterOk) afterOk(); };
+$('formClose').onclick = () => { $('formView').hidden = true; };
 $('zoom').onclick = () => { $('zoom').hidden = true; };
 $('tabApprove').onclick = () => switchTab('approve');
 $('tabMine').onclick = () => switchTab('mine');
@@ -583,7 +620,8 @@ $('linkBtn').onclick = () => run({ action: 'link', empCode: $('empCode').value.t
 $('removePhoto').onclick = clearPhoto;
 $('send').onclick = () => !loading && run({ action: 'submit', type: $('type').value, hourly: $('unit').value === 'h',
   from: $('from').value, to: $('to').value, s1: $('s1').value, s2: $('s2').value,
-  brk: $('brk').value, reason: $('reason').value, photos: photos });
+  brk: $('brk').value, reason: $('reason').value, photos: photos,
+  symptoms: [...document.querySelectorAll('#symptomBox input:checked')].map(c => c.value), symptomOther: $('symptomOther').value });
 
 // จำข้อความไทยเดิมของป้ายคงที่ไว้ เพื่อสลับภาษาได้
 const fixed = [];
